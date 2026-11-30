@@ -1,0 +1,170 @@
+[
+  {
+    "id": "example_1",
+    "label": "Confirmed Exoplanet",
+    "source": "tess:2431.01",
+    "inputs": {
+      "period_days": 0.2242,
+      "duration_hours": 0.292,
+      "depth_ppm": 540.0,
+      "planet_radius_earth": 5.596,
+      "star_radius_solar": 0.68,
+      "star_teff_k": 4079.0,
+      "star_mass_solar": 0.641
+    }
+  },
+  {
+    "id": "example_2",
+    "label": "Confirmed Exoplanet",
+    "source": "tess:7513.02",
+    "inputs": {
+      "period_days": 1221.271,
+      "duration_hours": 4.4922,
+      "depth_ppm": 1006.99,
+      "planet_radius_earth": 4.116,
+      "star_radius_solar": 1.243,
+      "star_teff_k": 6498.0,
+      "star_mass_solar": 1.33
+    }
+  },
+  {
+    "id": "example_3",
+    "label": "Confirmed Exoplanet",
+    "source": "kepler:K00245.03",
+    "inputs": {
+      "period_days": 13.3669,
+      "duration_hours": 3.733,
+      "depth_ppm": 12.2,
+      "planet_radius_earth": 0.27,
+      "star_radius_solar": 0.772,
+      "star_teff_k": 5417.0,
+      "star_mass_solar": 0.803
+    }
+  },
+  {
+    "id": "example_4",
+    "label": "Confirmed Exoplanet",
+    "source": "kepler:K00877.03",
+    "inputs": {
+      "period_days": 20.8376,
+      "duration_hours": 2.3734,
+      "depth_ppm": 439.0,
+      "planet_radius_earth": 1.42,
+      "star_radius_solar": 0.633,
+      "star_teff_k": 4261.0,
+      "star_mass_solar": 0.64
+    }
+  },
+  {
+    "id": "example_5",
+    "label": "Planetary Candidate",
+    "source": "tess:2725.01",
+    "inputs": {
+      "period_days": 0.1847,
+      "duration_hours": 0.386,
+      "depth_ppm": 1390.0,
+      "planet_radius_earth": 4.106,
+      "star_radius_solar": 0.9,
+      "star_teff_k": 5958.8,
+      "star_mass_solar": 1.098
+    }
+  },
+  {
+    "id": "example_6",
+    "label": "Planetary Candidate",
+    "source": "kepler:K00099.01",
+    "inputs": {
+      "period_days": 2190.701,
+      "duration_hours": 19.891,
+      "depth_ppm": 1874.2,
+      "planet_radius_earth": 3.12,
+      "star_radius_solar": 0.736,
+      "star_teff_k": 4965.0,
+      "star_mass_solar": 0.709
+    }
+  },
+  {
+    "id": "example_7",
+    "label": "Planetary Candidate",
+    "source": "kepler:K06705.01",
+    "inputs": {
+      "period_days": 0.9951,
+      "duration_hours": 5.588,
+      "depth_ppm": 101.7,
+      "planet_radius_earth": 0.22,
+      "star_radius_solar": 0.109,
+      "star_teff_k": 3325.0,
+      "star_mass_solar": 0.101
+    }
+  },
+  {
+    "id": "example_8",
+    "label": "Planetary Candidate",
+    "source": "kepler:K05748.01",
+    "inputs": {
+      "period_days": 29.9371,
+      "duration_hours": 4.435,
+      "depth_ppm": 194.3,
+      "planet_radius_earth": 1.19,
+      "star_radius_solar": 0.866,
+      "star_teff_k": 5115.0,
+      "star_mass_solar": 0.808
+    }
+  },
+  {
+    "id": "example_9",
+    "label": "False Positive",
+    "source": "tess:7415.01",
+    "inputs": {
+      "period_days": 0.1638,
+      "duration_hours": 0.492,
+      "depth_ppm": 14983.0,
+      "planet_radius_earth": 2.599,
+      "star_radius_solar": 0.29,
+      "star_teff_k": 3314.0,
+      "star_mass_solar": 0.267
+    }
+  },
+  {
+    "id": "example_10",
+    "label": "False Positive",
+    "source": "tess:6849.01",
+    "inputs": {
+      "period_days": 1825.0484,
+      "duration_hours": 3.62,
+      "depth_ppm": 2576.0,
+      "planet_radius_earth": 12.711,
+      "star_radius_solar": 2.09,
+      "star_teff_k": 6290.0,
+      "star_mass_solar": 1.237
+    }
+  },
+  {
+    "id": "example_11",
+    "label": "False Positive",
+    "source": "kepler:K03055.01",
+    "inputs": {
+      "period_days": 0.5668,
+      "duration_hours": 5.2317,
+      "depth_ppm": 1.7,
+      "planet_radius_earth": 0.08,
+      "star_radius_solar": 0.549,
+      "star_teff_k": 5000.0,
+      "star_mass_solar": 0.561
+    }
+  },
+  {
+    "id": "example_12",
+    "label": "False Positive",
+    "source": "kepler:K06996.01",
+    "inputs": {
+      "period_days": 1.3078,
+      "duration_hours": 2.2227,
+      "depth_ppm": 13941.0,
+      "planet_radius_earth": 29.17,
+      "star_radius_solar": 0.673,
+      "star_teff_k": 5112.0,
+      "star_mass_solar": 0.651
+    }
+  }
+]

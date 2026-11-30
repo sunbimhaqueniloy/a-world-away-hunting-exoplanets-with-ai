@@ -1,0 +1,109 @@
+{
+  "version": "v1",
+  "features": [
+    {
+      "name": "period_days",
+      "label": "Orbital Period",
+      "unit": "days",
+      "description": "Time for the planet to orbit its star once",
+      "required": true,
+      "min_valid": 0.1,
+      "max_valid": 10000.0,
+      "slider_min": 0.503,
+      "slider_max": 567.835,
+      "step": 0.01,
+      "default": 5.721,
+      "scale": "log"
+    },
+    {
+      "name": "duration_hours",
+      "label": "Transit Duration",
+      "unit": "hours",
+      "description": "How long the planet takes to cross the star's disc",
+      "required": true,
+      "min_valid": 0.05,
+      "max_valid": 240.0,
+      "slider_min": 0.628,
+      "slider_max": 23.617,
+      "step": 0.01,
+      "default": 3.198,
+      "scale": "linear"
+    },
+    {
+      "name": "depth_ppm",
+      "label": "Transit Depth",
+      "unit": "parts-per-million",
+      "description": "How much the star's brightness drops during transit",
+      "required": true,
+      "min_valid": 1.0,
+      "max_valid": 1000000.0,
+      "slider_min": 29.7,
+      "slider_max": 301191.7,
+      "step": 1.0,
+      "default": 1146.2,
+      "scale": "log"
+    },
+    {
+      "name": "planet_radius_earth",
+      "label": "Planet Radius",
+      "unit": "Earth radii",
+      "description": "Estimated size of the planet",
+      "required": true,
+      "min_valid": 0.1,
+      "max_valid": 100.0,
+      "slider_min": 0.58,
+      "slider_max": 77.98,
+      "step": 0.01,
+      "default": 4.97,
+      "scale": "log"
+    },
+    {
+      "name": "star_radius_solar",
+      "label": "Star Radius",
+      "unit": "Solar radii",
+      "description": "Size of the host star",
+      "required": true,
+      "min_valid": 0.05,
+      "max_valid": 100.0,
+      "slider_min": 0.331,
+      "slider_max": 6.795,
+      "step": 0.01,
+      "default": 1.062,
+      "scale": "linear"
+    },
+    {
+      "name": "star_teff_k",
+      "label": "Star Temperature",
+      "unit": "Kelvin",
+      "description": "Effective surface temperature of the host star",
+      "required": true,
+      "min_valid": 2000.0,
+      "max_valid": 50000.0,
+      "slider_min": 3332.0,
+      "slider_max": 9042.0,
+      "step": 10.0,
+      "default": 5780.0,
+      "scale": "linear"
+    },
+    {
+      "name": "star_mass_solar",
+      "label": "Star Mass",
+      "unit": "Solar masses",
+      "description": "Mass of the host star",
+      "required": true,
+      "min_valid": 0.05,
+      "max_valid": 30.0,
+      "slider_min": 0.302,
+      "slider_max": 2.575,
+      "step": 0.01,
+      "default": 1.0,
+      "scale": "linear"
+    }
+  ],
+  "classes": [
+    "Confirmed Exoplanet",
+    "Planetary Candidate",
+    "False Positive"
+  ],
+  "disclaimer": "Triage suggestion, not scientific confirmation."
+}
