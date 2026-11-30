@@ -3,12 +3,15 @@ from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 
 from app.database import engine
+from app.routes.candidates import router as candidates_router
 
 app = FastAPI(
     title="A World Away API",
     description="Backend API for the Exoplanet Hunting Project",
     version="1.0.0"
 )
+
+app.include_router(candidates_router)
 
 
 @app.get("/")
