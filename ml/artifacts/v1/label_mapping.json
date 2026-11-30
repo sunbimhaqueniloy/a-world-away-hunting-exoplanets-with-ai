@@ -1,0 +1,29 @@
+{
+  "classes": [
+    "Confirmed Exoplanet",
+    "Planetary Candidate",
+    "False Positive"
+  ],
+  "class_colors": {
+    "Confirmed Exoplanet": "#2ca02c",
+    "Planetary Candidate": "#1f77b4",
+    "False Positive": "#d62728"
+  },
+  "per_mission": {
+    "kepler": {
+      "CONFIRMED": "Confirmed Exoplanet",
+      "CANDIDATE": "Planetary Candidate",
+      "FALSE POSITIVE": "False Positive"
+    },
+    "tess": {
+      "CP": "Confirmed Exoplanet",
+      "KP": "Confirmed Exoplanet",
+      "PC": "Planetary Candidate",
+      "APC": "Planetary Candidate",
+      "FP": "False Positive",
+      "FA": "False Positive"
+    }
+  },
+  "notes": "Kepler uses koi_disposition. TESS uses tfopwg_disp.",
+  "version": "v1"
+}
