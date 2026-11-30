@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { AppLayout, type Page } from "./layout/AppLayout";
 import { Placeholder } from "./pages/Placeholder";
+import { PredictionLabPage } from "./pages/PredictionLabPage";
 import { SimulationPage } from "./pages/SimulationPage";
 
 // To build a page, replace its Placeholder with your component.
 const PAGES: Page[] = [
   { path: "/", label: "Simulation", element: <SimulationPage /> },
-  { path: "/lab", label: "Prediction Lab", element: <Placeholder title="Prediction Lab" note="Enter parameters or upload a CSV, then choose a model." /> },
+  { path: "/lab", label: "Prediction Lab", element: <PredictionLabPage /> },
   { path: "/explorer", label: "Data Explorer", element: <Placeholder title="Data Explorer" note="Browse stars and filter them." /> },
   { path: "/triage", label: "Triage Queue", element: <Placeholder title="Triage Queue" note="Ranked candidates and disagreements with NASA labels." /> },
   { path: "/dashboards", label: "Dashboards", element: <Placeholder title="Dashboards" note="Candidate, model and researcher reports." /> },
