@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SiteBackground } from "./components/SiteBackground";
 import { AppLayout, type Page } from "./layout/AppLayout";
 import { Placeholder } from "./pages/Placeholder";
 import { PredictionLabPage } from "./pages/PredictionLabPage";
@@ -22,5 +23,10 @@ export default function App() {
     return () => removeEventListener("hashchange", update);
   }, []);
   const current = PAGES.find((p) => `#${p.path}` === hash) ?? PAGES[0];
-  return <AppLayout pages={PAGES} current={current} />;
+  return (
+    <>
+      <SiteBackground />
+      <AppLayout pages={PAGES} current={current} />
+    </>
+  );
 }

@@ -15,6 +15,22 @@ body::before {
     radial-gradient(ellipse at 80% 0%, rgba(99, 102, 241, 0.22), transparent 60%);
   background-size: 197px 211px, 263px 241px, 331px 307px, 100% 100%;
 }
+.site-bg {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+}
+.site-bg__video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; display: block; opacity: 0; transition: opacity 0.4s ease;
+}
+.site-bg--active .site-bg__video { opacity: 1; }
+.site-bg__overlay {
+  position: absolute; inset: 0; opacity: 0; transition: opacity 0.4s ease;
+  background: linear-gradient(180deg, rgba(5, 8, 20, 0.48), rgba(5, 8, 20, 0.65));
+}
+.site-bg--active .site-bg__overlay { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .site-bg__video, .site-bg__overlay { display: none; }
+}
 header { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: center; padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--border); }
 .brand { color: var(--star); font-weight: 700; text-decoration: none; }
 nav { display: flex; flex-wrap: wrap; gap: 4px; }
