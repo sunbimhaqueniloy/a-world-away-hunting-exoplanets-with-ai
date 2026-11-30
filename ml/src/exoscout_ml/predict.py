@@ -1,7 +1,15 @@
-import joblib
+﻿import joblib
 import numpy as np
 import pandas as pd
 from pathlib import Path
+import sys
+
+# THE FIX: We define safe_log10 and put it in __main__ so joblib finds it
+def safe_log10(x):
+    return np.log10(np.clip(x, 1e-6, None))
+
+# Force the current module to be seen as __main__ so pickle can find it
+sys.modules['__main__'].safe_log10 = safe_log10
 
 # 1. Load the model and preprocessor
 ROOT = Path(__file__).resolve().parents[3] / "ml" / "artifacts" / "v1"
@@ -9,12 +17,9 @@ preprocessor = joblib.load(ROOT / "preprocessor_v1.joblib")
 model = joblib.load(ROOT / "model_rf_demo_v1.joblib")
 
 def predict(inputs: dict) -> dict:
-    """
-    Takes a dict of 7 raw inputs. Returns the formatted JSON response.
-    """
     df = pd.DataFrame([inputs])
     
-    # 2. Physics Engineering (Same as training!)
+    # 2. Physics Engineering
     df["a_over_rstar"] = ((df["star_mass_solar"] * (df["period_days"] / 365.25) ** 2) ** (1/3)) * 215.03 / df["star_radius_solar"]
     df["expected_duration_hours"] = (df["period_days"] * 24) / np.pi / df["a_over_rstar"]
     df["duration_ratio"] = df["duration_hours"] / df["expected_duration_hours"]
