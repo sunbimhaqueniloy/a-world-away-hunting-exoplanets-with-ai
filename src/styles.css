@@ -91,7 +91,28 @@ button:disabled { opacity: 0.6; cursor: wait; }
 
 .lab-reference-note, .lab-muted-text, .lab-disclaimer { margin: 12px 0 0; font-size: 0.86rem; color: var(--muted); line-height: 1.4; }
 .lab-muted { color: var(--muted); font-weight: 400; }
-.lab-inference-card button { margin-top: 12px; width: 100%; }
+.lab-page button[aria-busy="true"]:disabled { cursor: wait; }
+.lab-inference-mode-note { margin-top: 0; margin-bottom: 10px; }
+.lab-inference-card > button { margin-top: 4px; width: 100%; }
+.lab-validation-blocker { margin: 10px 0 0; font-size: 0.85rem; color: #fca5a5; line-height: 1.35; }
+.lab-prediction-error { margin-top: 12px; margin-bottom: 0; }
+.lab-prediction-result { margin-top: 14px; display: grid; gap: 14px; }
+.lab-prediction-headline { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: rgba(5, 8, 20, 0.55); }
+.lab-prediction-kicker { display: block; font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+.lab-prediction-label { font-size: 1.08rem; color: var(--accent); }
+.lab-prediction-confidence { text-align: right; font-variant-numeric: tabular-nums; }
+.lab-prediction-confidence strong { font-size: 1.08rem; }
+.lab-prob-block h3, .lab-importance-block h3 { margin: 0 0 8px; font-size: 0.92rem; color: var(--text); }
+.lab-prob-list, .lab-importance-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.lab-prob-row { display: flex; justify-content: space-between; gap: 8px; font-size: 0.86rem; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.lab-prob-track { height: 6px; border-radius: 999px; background: rgba(38, 51, 92, 0.65); overflow: hidden; }
+.lab-prob-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+.lab-prediction-flags { margin-bottom: 0; }
+.lab-prediction-flags ul { margin: 6px 0 0; padding-left: 18px; }
+.lab-importance-note { margin: 0 0 8px; font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
+.lab-importance-list li { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; padding-bottom: 4px; border-bottom: 1px solid rgba(38, 51, 92, 0.45); font-variant-numeric: tabular-nums; }
+.lab-model-meta p { margin: 0 0 6px; font-size: 0.83rem; color: var(--muted); line-height: 1.4; }
+.lab-model-meta p:last-child { margin-bottom: 0; }
 
 @media (max-width: 900px) {
   .lab-layout { grid-template-columns: 1fr; }

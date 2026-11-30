@@ -11,4 +11,11 @@ export const mockClient: ApiClient = {
       message: "Mock response: no model is connected.",
     };
   },
+
+  async predictLab() {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    throw new Error(
+      "Mock mode is active: real ML inference requires the FastAPI backend (set VITE_USE_MOCK=false and start uvicorn on port 8000)."
+    );
+  },
 };

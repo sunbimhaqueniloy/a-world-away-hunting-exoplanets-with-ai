@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { api, usingMock, type LabPredictionResponse } from "../api";
 import { FeatureControl } from "../components/FeatureControl";
 import { LightCurve, type LightCurveObservation } from "../components/LightCurve";
 import { OrbitView } from "../components/OrbitView";
@@ -29,6 +30,11 @@ export function PredictionLabPage() {
   const [modifiedSinceLoad, setModifiedSinceLoad] = useState<boolean>(false);
   const [phase, setPhase] = useState<number>(0);
   const [playing, setPlaying] = useState<boolean>(true);
+
+  const [predictionResult, setPredictionResult] = useState<LabPredictionResponse | null>(null);
+  const [predictionError, setPredictionError] = useState<string>("");
+  const [predictionLoading, setPredictionLoading] = useState<boolean>(false);
+  const latestRequestRef = useRef<number>(0);
 
   const validations = useMemo(() => {
     const map = {} as Record<FeatureName, FeatureValidationResult>;
@@ -86,11 +92,23 @@ export function PredictionLabPage() {
   const outsideSliderFeatures = FEATURE_SPEC.features.filter(
     (f) => validations[f.name].status === "outside_slider"
   );
+  const nonSubmittableFeatures = FEATURE_SPEC.features.filter(
+    (f) => !validations[f.name].isValidNumber || values[f.name] <= 0
+  );
+  const canRunPrediction = nonSubmittableFeatures.length === 0;
+
+  function invalidatePrediction() {
+    latestRequestRef.current++;
+    setPredictionResult(null);
+    setPredictionError("");
+    setPredictionLoading(false);
+  }
 
   function handleSliderValueChange(name: FeatureName, nextValue: number, nextRawText: string) {
     setValues((prev) => ({ ...prev, [name]: nextValue }));
     setRawInputs((prev) => ({ ...prev, [name]: nextRawText }));
     if (loadedExample) setModifiedSinceLoad(true);
+    invalidatePrediction();
   }
 
   function handleTextChange(name: FeatureName, nextRawText: string) {
@@ -103,6 +121,7 @@ export function PredictionLabPage() {
       }
     }
     if (loadedExample) setModifiedSinceLoad(true);
+    invalidatePrediction();
   }
 
   function handleLoadExample() {
@@ -114,6 +133,7 @@ export function PredictionLabPage() {
     setLoadedExample(example);
     setModifiedSinceLoad(false);
     setPhase(0);
+    invalidatePrediction();
   }
 
   function handleResetDefaults() {
@@ -124,7 +144,51 @@ export function PredictionLabPage() {
     setLoadedExample(null);
     setModifiedSinceLoad(false);
     setPhase(0);
+    invalidatePrediction();
   }
+
+  async function handleRunPrediction() {
+    if (predictionLoading || !canRunPrediction) return;
+    const requestId = ++latestRequestRef.current;
+    setPredictionLoading(true);
+    setPredictionError("");
+    setPredictionResult(null);
+
+    try {
+      const response = await api.predictLab({
+        period_days: values.period_days,
+        duration_hours: values.duration_hours,
+        depth_ppm: values.depth_ppm,
+        planet_radius_earth: values.planet_radius_earth,
+        star_radius_solar: values.star_radius_solar,
+        star_teff_k: values.star_teff_k,
+        star_mass_solar: values.star_mass_solar,
+      });
+      if (requestId === latestRequestRef.current) {
+        setPredictionResult(response);
+      }
+    } catch (err) {
+      if (requestId === latestRequestRef.current) {
+        setPredictionError(
+          err instanceof Error ? err.message : "Prediction request failed."
+        );
+      }
+    } finally {
+      if (requestId === latestRequestRef.current) {
+        setPredictionLoading(false);
+      }
+    }
+  }
+
+  const orderedProbabilities = useMemo(() => {
+    if (!predictionResult) return [];
+    const entries = Object.entries(predictionResult.class_probabilities);
+    const rank = (cls: string) => {
+      const idx = FEATURE_SPEC.classes.indexOf(cls);
+      return idx === -1 ? FEATURE_SPEC.classes.length : idx;
+    };
+    return entries.sort((a, b) => rank(a[0]) - rank(b[0]));
+  }, [predictionResult]);
 
   return (
     <div className="lab-page">
@@ -256,11 +320,129 @@ export function PredictionLabPage() {
         </section>
 
         <aside className="lab-info-section" aria-label="Input summary and validation">
+          <section className="panel lab-inference-card" aria-label="Model prediction">
+            <h2>
+              Model Prediction {usingMock && <small className="lab-muted">(mock mode)</small>}
+            </h2>
+
+            {usingMock && (
+              <p className="lab-muted-text lab-inference-mode-note">
+                Mock mode is active. Set <code>VITE_USE_MOCK=false</code> and run the FastAPI
+                backend to enable live seven-feature inference.
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={handleRunPrediction}
+              disabled={predictionLoading || !canRunPrediction}
+              aria-busy={predictionLoading}
+            >
+              {predictionLoading ? "Running Prediction…" : "Run Prediction"}
+            </button>
+
+            {!canRunPrediction && (
+              <p className="lab-validation-blocker" role="alert">
+                Enter finite, strictly positive values for all seven features (check:{" "}
+                {nonSubmittableFeatures.map((f) => f.label).join(", ")}).
+              </p>
+            )}
+
+            {predictionError && (
+              <div className="lab-status lab-status--error lab-prediction-error" role="alert">
+                {predictionError}
+              </div>
+            )}
+
+            {predictionResult && (
+              <div className="lab-prediction-result">
+                <div className="lab-prediction-headline">
+                  <div>
+                    <span className="lab-prediction-kicker">Predicted Class</span>
+                    <strong className="lab-prediction-label">{predictionResult.label}</strong>
+                  </div>
+                  <div className="lab-prediction-confidence">
+                    <span className="lab-prediction-kicker">Confidence</span>
+                    <strong>{(predictionResult.confidence * 100).toFixed(1)}%</strong>
+                  </div>
+                </div>
+
+                <div className="lab-prob-block">
+                  <h3>Class Probabilities</h3>
+                  <ul className="lab-prob-list">
+                    {orderedProbabilities.map(([cls, prob]) => (
+                      <li key={cls} className="lab-prob-item">
+                        <div className="lab-prob-row">
+                          <span>{cls}</span>
+                          <span>{(prob * 100).toFixed(1)}%</span>
+                        </div>
+                        <div className="lab-prob-track" aria-hidden="true">
+                          <div
+                            className="lab-prob-fill"
+                            style={{ width: `${Math.min(100, Math.max(0, prob * 100))}%` }}
+                          />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {predictionResult.flags.length > 0 && (
+                  <div className="lab-status lab-status--notice lab-prediction-flags" role="status">
+                    <strong>Physics &amp; Triage Flags</strong>
+                    <ul>
+                      {predictionResult.flags.map((flag, idx) => (
+                        <li key={idx}>{flag}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {predictionResult.top_features.length > 0 && (
+                  <div className="lab-importance-block">
+                    <h3>Global Model Feature Importance</h3>
+                    <p className="lab-importance-note">
+                      Model-wide Random Forest importances across training features (not
+                      candidate-specific explanations).
+                    </p>
+                    <ul className="lab-importance-list">
+                      {predictionResult.top_features.map((item) => (
+                        <li key={item.feature}>
+                          <code>{item.feature}</code>
+                          <span>{(item.contribution * 100).toFixed(1)}%</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="lab-model-meta">
+                  <p>
+                    <strong>Model:</strong> {predictionResult.model_name} (
+                    <code>{predictionResult.model_version}</code>)
+                  </p>
+                  <p>
+                    <strong>Model Evaluation Metrics (v1 test split):</strong> Accuracy{" "}
+                    {(predictionResult.model_test_accuracy * 100).toFixed(1)}% · Macro F1{" "}
+                    {(predictionResult.model_test_macro_f1 * 100).toFixed(1)}%{" "}
+                    <span className="lab-muted">
+                      (dataset evaluation metrics, not per-candidate confidence)
+                    </span>
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <p className="lab-disclaimer">
+              <small>{predictionResult?.disclaimer ?? FEATURE_SPEC.disclaimer}</small>
+            </p>
+          </section>
+
           {loadedExample && (
-            <section className="panel lab-example-card">
+            <section className="panel lab-example-card" aria-label="NASA reference classification">
               <h2>
-                Loaded Example{" "}
-                {modifiedSinceLoad && <small className="lab-muted">(modified)</small>}
+                NASA Reference Classification{" "}
+                {modifiedSinceLoad && <small className="lab-muted">(inputs modified)</small>}
               </h2>
               <dl className="lab-meta-list">
                 <div>
@@ -276,7 +458,7 @@ export function PredictionLabPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt>Reference Label</dt>
+                  <dt>NASA Reference Label</dt>
                   <dd>
                     <strong>{loadedExample.label}</strong>
                   </dd>
@@ -284,7 +466,7 @@ export function PredictionLabPage() {
               </dl>
               <p className="lab-reference-note">
                 This label is the NASA catalog reference classification stored in{" "}
-                <code>demo_examples.json</code>, not a prediction generated by the application.
+                <code>demo_examples.json</code>, kept separate from any ML model prediction.
               </p>
             </section>
           )}
@@ -341,20 +523,6 @@ export function PredictionLabPage() {
                 );
               })}
             </dl>
-          </section>
-
-          <section className="panel lab-inference-card">
-            <h2>Model Inference</h2>
-            <p className="lab-muted-text">
-              Seven-feature ML inference is not connected yet. No backend inference endpoint exists
-              for these parameters in the current workspace.
-            </p>
-            <button type="button" disabled aria-disabled="true">
-              Run Prediction (Not Connected)
-            </button>
-            <p className="lab-disclaimer">
-              <small>{FEATURE_SPEC.disclaimer}</small>
-            </p>
           </section>
         </aside>
       </div>
