@@ -1,5 +1,8 @@
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from sqlalchemy import text
+
+from app.database import engine
 
 app = FastAPI(
     title="A World Away API",
@@ -21,3 +24,23 @@ def health_check():
         "status": "ok",
         "message": "Backend is healthy"
     }
+
+
+@app.get("/api/health/database")
+def database_health():
+    try:
+        with engine.connect() as connection:
+            result = connection.execute(text("SELECT version()"))
+            version = result.scalar()
+
+        return {
+            "status": "ok",
+            "database": "connected",
+            "version": version
+        }
+
+    except Exception as error:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Database connection failed: {str(error)}"
+        )
