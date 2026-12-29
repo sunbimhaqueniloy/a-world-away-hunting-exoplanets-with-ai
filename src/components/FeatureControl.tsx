@@ -20,7 +20,6 @@ export function FeatureControl({
 }: FeatureControlProps) {
   const sliderId = `lab-slider-${feature.name}`;
   const numberId = `lab-number-${feature.name}`;
-  const descId = `lab-desc-${feature.name}`;
   const statusId = `lab-status-${feature.name}`;
 
   const sliderPosition = valueToSliderPosition(value, feature);
@@ -36,6 +35,16 @@ export function FeatureControl({
     .filter(Boolean)
     .join(" ");
 
+  const compactFeedback = (() => {
+    if (validation.status === "outside_slider") {
+      return `Outside slider range (${feature.slider_min}–${feature.slider_max} ${feature.unit}); exact value preserved.`;
+    }
+    if (validation.status === "outside_valid") {
+      return `Outside valid range (${feature.min_valid}–${feature.max_valid} ${feature.unit}).`;
+    }
+    return validation.message;
+  })();
+
   return (
     <div className={cardClass} data-feature={feature.name}>
       <div className="feature-card__header">
@@ -44,7 +53,8 @@ export function FeatureControl({
             {feature.label}
           </label>
           <span className="feature-card__meta">
-            {feature.unit} · {feature.scale === "log" ? "log scale" : "linear scale"}
+            {feature.unit}
+            {feature.scale === "log" ? " · log" : ""}
           </span>
         </div>
         <output className="feature-card__value" htmlFor={`${sliderId} ${numberId}`}>
@@ -52,37 +62,24 @@ export function FeatureControl({
         </output>
       </div>
 
-      <p className="feature-card__desc" id={descId}>
-        {feature.description}
-      </p>
-
       <div className="feature-card__controls">
-        <div className="feature-card__slider-wrap">
-          <input
-            id={sliderId}
-            className="feature-card__slider"
-            type="range"
-            min={0}
-            max={1}
-            step="any"
-            value={sliderPosition}
-            aria-label={`${feature.label} slider (${feature.scale} scale)`}
-            aria-describedby={validation.message ? `${descId} ${statusId}` : descId}
-            aria-valuetext={`${value} ${feature.unit}`}
-            onChange={(e) => {
-              const nextPos = Number(e.target.value);
-              const nextValue = sliderPositionToValue(nextPos, feature);
-              onValueChange(feature.name, nextValue, String(nextValue));
-            }}
-          />
-          <div className="feature-card__bounds" aria-hidden="true">
-            <span>{feature.slider_min}</span>
-            <span>
-              Slider range ({feature.scale}) · valid {feature.min_valid}–{feature.max_valid}
-            </span>
-            <span>{feature.slider_max}</span>
-          </div>
-        </div>
+        <input
+          id={sliderId}
+          className="feature-card__slider"
+          type="range"
+          min={0}
+          max={1}
+          step="any"
+          value={sliderPosition}
+          aria-label={`${feature.label} (${feature.unit}, ${feature.scale} scale)`}
+          aria-describedby={compactFeedback ? statusId : undefined}
+          aria-valuetext={`${value} ${feature.unit}`}
+          onChange={(e) => {
+            const nextPos = Number(e.target.value);
+            const nextValue = sliderPositionToValue(nextPos, feature);
+            onValueChange(feature.name, nextValue, String(nextValue));
+          }}
+        />
 
         <input
           id={numberId}
@@ -90,13 +87,14 @@ export function FeatureControl({
           type="number"
           step={feature.step}
           value={rawText}
+          aria-label={`${feature.label} numeric value (${feature.unit})`}
           aria-invalid={isError}
-          aria-describedby={validation.message ? `${descId} ${statusId}` : descId}
+          aria-describedby={compactFeedback ? statusId : undefined}
           onChange={(e) => onTextChange(feature.name, e.target.value)}
         />
       </div>
 
-      {validation.message && (
+      {compactFeedback && (
         <p
           id={statusId}
           className={`feature-card__feedback ${
@@ -104,7 +102,7 @@ export function FeatureControl({
           }`}
           role={isError ? "alert" : "status"}
         >
-          {validation.message}
+          {compactFeedback}
         </p>
       )}
     </div>
