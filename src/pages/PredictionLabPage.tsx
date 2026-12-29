@@ -35,6 +35,7 @@ export function PredictionLabPage() {
   const [predictionError, setPredictionError] = useState<string>("");
   const [predictionLoading, setPredictionLoading] = useState<boolean>(false);
   const latestRequestRef = useRef<number>(0);
+  const predictionResultRef = useRef<HTMLElement | null>(null);
 
   const validations = useMemo(() => {
     const map = {} as Record<FeatureName, FeatureValidationResult>;
@@ -77,6 +78,20 @@ export function PredictionLabPage() {
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [playing, observedHalfPhase, periodSpeedFactor]);
+
+  // Smoothly bring the prediction result card into view once rendered, respecting reduced motion.
+  useEffect(() => {
+    if (!predictionResult || !predictionResultRef.current) return;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    predictionResultRef.current.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "start",
+    });
+  }, [predictionResult]);
 
   const orbitPhase = mapObservedPhaseToOrbitPhase(
     phase,
@@ -195,28 +210,17 @@ export function PredictionLabPage() {
       <div className="lab-header">
         <h1>Prediction Lab</h1>
         <p className="lab-subtitle">
-          Explore the seven ML transit and stellar features from{" "}
-          <code>feature_spec.json</code> ({FEATURE_SPEC.version}) with live orbital and
-          light-curve visualization.
+          Adjust transit and stellar parameters to preview the transit and run AI exoplanet triage.
         </p>
       </div>
 
       <div className="lab-layout">
-        <section className="panel lab-viz-section" aria-label="Interactive transit visualization">
+        <section className="panel lab-viz-section" aria-label="Transit visualization">
           <div className="lab-viz-header">
-            <div>
-              <h2>Transit &amp; Orbital Visualization</h2>
-              <p className="lab-viz-caption">
-                Observed light curve reflects <code>depth_ppm</code> and{" "}
-                <code>duration_hours</code>; orbital view illustrates star color, relative size,
-                and period.
-              </p>
-            </div>
-            <div className="lab-viz-actions">
-              <button type="button" onClick={() => setPlaying((p) => !p)}>
-                {playing ? "Pause" : "Play"}
-              </button>
-            </div>
+            <h2>Transit Visualization</h2>
+            <button type="button" onClick={() => setPlaying((p) => !p)}>
+              {playing ? "Pause" : "Play"}
+            </button>
           </div>
 
           <OrbitView
@@ -239,52 +243,40 @@ export function PredictionLabPage() {
             {values.star_mass_solar} M☉ · Planet: <strong>{values.planet_radius_earth} R⊕</strong>
           </p>
 
-          <p className="lab-sci-note">
-            <small>
-              Illustrative circular, central transit (impact parameter = 0).{" "}
-              {viz.depthMismatch && (
-                <>
-                  Note: supplied depth ({values.depth_ppm} ppm) differs from a simple radius-ratio
-                  estimate (~{Math.round(viz.impliedDepthPpm)} ppm); the light curve prioritizes
-                  your supplied <code>depth_ppm</code>.{" "}
-                </>
-              )}
-              {viz.durationCapped && (
-                <>
-                  Transit duration exceeds half an orbital period; the light-curve window is capped
-                  at half a cycle.{" "}
-                </>
-              )}
-              {viz.renderingClamped && (
-                <>
-                  Non-positive or extreme values are bounded for rendering only while preserving
-                  your exact inputs.
-                </>
-              )}
-            </small>
-          </p>
+          {loadedExample && (
+            <div className="lab-example-inline" aria-label="NASA reference classification">
+              <div className="lab-example-inline__row">
+                <span>
+                  <strong>NASA Reference Classification:</strong> {loadedExample.label}
+                  {modifiedSinceLoad && <small className="lab-muted"> (inputs modified)</small>}
+                </span>
+                <span className="lab-example-inline__source">
+                  <code>{loadedExample.source}</code> ({loadedExample.id})
+                </span>
+              </div>
+              <p className="lab-example-inline__note">
+                Catalog reference label from NASA records, separate from any AI model prediction.
+              </p>
+            </div>
+          )}
         </section>
 
         <section className="panel lab-controls-section" aria-label="Model input parameters">
           <div className="lab-toolbar">
-            <div className="lab-example-picker">
-              <label className="lab-toolbar-label" htmlFor="lab-example-select">
-                NASA Demo Example
-              </label>
-              <select
-                id="lab-example-select"
-                className="lab-select"
-                value={selectedExampleId}
-                onChange={(e) => setSelectedExampleId(e.target.value)}
-              >
-                <option value="">Select an example ({DEMO_EXAMPLES.length} available)…</option>
-                {DEMO_EXAMPLES.map((ex) => (
-                  <option key={ex.id} value={ex.id}>
-                    {ex.label} — {ex.source}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <select
+              id="lab-example-select"
+              className="lab-select"
+              aria-label="NASA Demo Example"
+              value={selectedExampleId}
+              onChange={(e) => setSelectedExampleId(e.target.value)}
+            >
+              <option value="">Load NASA example ({DEMO_EXAMPLES.length})…</option>
+              {DEMO_EXAMPLES.map((ex) => (
+                <option key={ex.id} value={ex.id}>
+                  {ex.label} — {ex.source}
+                </option>
+              ))}
+            </select>
 
             <div className="lab-toolbar-actions">
               <button
@@ -317,29 +309,22 @@ export function PredictionLabPage() {
               />
             ))}
           </div>
-        </section>
 
-        <aside className="lab-info-section" aria-label="Input summary and validation">
-          <section className="panel lab-inference-card" aria-label="Model prediction">
-            <h2>
-              Model Prediction {usingMock && <small className="lab-muted">(mock mode)</small>}
-            </h2>
-
-            {usingMock && (
-              <p className="lab-muted-text lab-inference-mode-note">
-                Mock mode is active. Set <code>VITE_USE_MOCK=false</code> and run the FastAPI
-                backend to enable live seven-feature inference.
-              </p>
-            )}
-
-            <button
-              type="button"
-              onClick={handleRunPrediction}
-              disabled={predictionLoading || !canRunPrediction}
-              aria-busy={predictionLoading}
-            >
-              {predictionLoading ? "Running Prediction…" : "Run Prediction"}
-            </button>
+          <div className="lab-predict-footer">
+            <div className="lab-predict-action-row">
+              <button
+                type="button"
+                className="lab-predict-btn"
+                onClick={handleRunPrediction}
+                disabled={predictionLoading || !canRunPrediction}
+                aria-busy={predictionLoading}
+              >
+                {predictionLoading ? "Running Prediction…" : "Run Prediction"}
+              </button>
+              {usingMock && (
+                <span className="lab-mock-badge">Mock mode</span>
+              )}
+            </div>
 
             {!canRunPrediction && (
               <p className="lab-validation-blocker" role="alert">
@@ -354,177 +339,154 @@ export function PredictionLabPage() {
               </div>
             )}
 
-            {predictionResult && (
-              <div className="lab-prediction-result">
-                <div className="lab-prediction-headline">
-                  <div>
-                    <span className="lab-prediction-kicker">Predicted Class</span>
-                    <strong className="lab-prediction-label">{predictionResult.label}</strong>
-                  </div>
-                  <div className="lab-prediction-confidence">
-                    <span className="lab-prediction-kicker">Confidence</span>
-                    <strong>{(predictionResult.confidence * 100).toFixed(1)}%</strong>
-                  </div>
-                </div>
+            <p className="lab-disclaimer">
+              <small>{predictionResult?.disclaimer ?? FEATURE_SPEC.disclaimer}</small>
+            </p>
+          </div>
+        </section>
 
-                <div className="lab-prob-block">
-                  <h3>Class Probabilities</h3>
-                  <ul className="lab-prob-list">
-                    {orderedProbabilities.map(([cls, prob]) => (
-                      <li key={cls} className="lab-prob-item">
-                        <div className="lab-prob-row">
-                          <span>{cls}</span>
-                          <span>{(prob * 100).toFixed(1)}%</span>
-                        </div>
-                        <div className="lab-prob-track" aria-hidden="true">
-                          <div
-                            className="lab-prob-fill"
-                            style={{ width: `${Math.min(100, Math.max(0, prob * 100))}%` }}
-                          />
-                        </div>
+        {predictionResult && (
+          <section
+            ref={predictionResultRef}
+            className="panel lab-prediction-card"
+            aria-label="Model prediction"
+          >
+            <div className="lab-prediction-card__header">
+              <h2>Model Prediction</h2>
+              <span className="lab-muted">
+                {predictionResult.model_name} (<code>{predictionResult.model_version}</code>)
+              </span>
+            </div>
+
+            <div className="lab-prediction-headline">
+              <div>
+                <span className="lab-prediction-kicker">Predicted Class</span>
+                <strong className="lab-prediction-label">{predictionResult.label}</strong>
+              </div>
+              <div className="lab-prediction-confidence">
+                <span className="lab-prediction-kicker">Confidence</span>
+                <strong>{(predictionResult.confidence * 100).toFixed(1)}%</strong>
+              </div>
+            </div>
+
+            <div className="lab-prediction-grid">
+              <div className="lab-prob-block">
+                <h3>Class Probabilities</h3>
+                <ul className="lab-prob-list">
+                  {orderedProbabilities.map(([cls, prob]) => (
+                    <li key={cls} className="lab-prob-item">
+                      <div className="lab-prob-row">
+                        <span>{cls}</span>
+                        <span>{(prob * 100).toFixed(1)}%</span>
+                      </div>
+                      <div className="lab-prob-track" aria-hidden="true">
+                        <div
+                          className="lab-prob-fill"
+                          style={{ width: `${Math.min(100, Math.max(0, prob * 100))}%` }}
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {predictionResult.top_features.length > 0 && (
+                <div className="lab-importance-block">
+                  <h3>Global Model Feature Importance</h3>
+                  <p className="lab-importance-note">
+                    Model-wide feature importances (not specific to this candidate).
+                  </p>
+                  <ul className="lab-importance-list">
+                    {predictionResult.top_features.map((item) => (
+                      <li key={item.feature}>
+                        <code>{item.feature}</code>
+                        <span>{(item.contribution * 100).toFixed(1)}%</span>
                       </li>
                     ))}
                   </ul>
                 </div>
+              )}
+            </div>
 
-                {predictionResult.flags.length > 0 && (
-                  <div className="lab-status lab-status--notice lab-prediction-flags" role="status">
-                    <strong>Physics &amp; Triage Flags</strong>
-                    <ul>
-                      {predictionResult.flags.map((flag, idx) => (
-                        <li key={idx}>{flag}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {predictionResult.top_features.length > 0 && (
-                  <div className="lab-importance-block">
-                    <h3>Global Model Feature Importance</h3>
-                    <p className="lab-importance-note">
-                      Model-wide Random Forest importances across training features (not
-                      candidate-specific explanations).
-                    </p>
-                    <ul className="lab-importance-list">
-                      {predictionResult.top_features.map((item) => (
-                        <li key={item.feature}>
-                          <code>{item.feature}</code>
-                          <span>{(item.contribution * 100).toFixed(1)}%</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                <div className="lab-model-meta">
-                  <p>
-                    <strong>Model:</strong> {predictionResult.model_name} (
-                    <code>{predictionResult.model_version}</code>)
-                  </p>
-                  <p>
-                    <strong>Model Evaluation Metrics (v1 test split):</strong> Accuracy{" "}
-                    {(predictionResult.model_test_accuracy * 100).toFixed(1)}% · Macro F1{" "}
-                    {(predictionResult.model_test_macro_f1 * 100).toFixed(1)}%{" "}
-                    <span className="lab-muted">
-                      (dataset evaluation metrics, not per-candidate confidence)
-                    </span>
-                  </p>
-                </div>
+            {predictionResult.flags.length > 0 && (
+              <div className="lab-status lab-status--notice lab-prediction-flags" role="status">
+                <strong>Physics &amp; Triage Flags</strong>
+                <ul>
+                  {predictionResult.flags.map((flag, idx) => (
+                    <li key={idx}>{flag}</li>
+                  ))}
+                </ul>
               </div>
             )}
 
-            <p className="lab-disclaimer">
-              <small>{predictionResult?.disclaimer ?? FEATURE_SPEC.disclaimer}</small>
-            </p>
-          </section>
-
-          {loadedExample && (
-            <section className="panel lab-example-card" aria-label="NASA reference classification">
-              <h2>
-                NASA Reference Classification{" "}
-                {modifiedSinceLoad && <small className="lab-muted">(inputs modified)</small>}
-              </h2>
-              <dl className="lab-meta-list">
-                <div>
-                  <dt>Example ID</dt>
-                  <dd>
-                    <code>{loadedExample.id}</code>
-                  </dd>
-                </div>
-                <div>
-                  <dt>Catalog Source</dt>
-                  <dd>
-                    <code>{loadedExample.source}</code>
-                  </dd>
-                </div>
-                <div>
-                  <dt>NASA Reference Label</dt>
-                  <dd>
-                    <strong>{loadedExample.label}</strong>
-                  </dd>
-                </div>
-              </dl>
-              <p className="lab-reference-note">
-                This label is the NASA catalog reference classification stored in{" "}
-                <code>demo_examples.json</code>, kept separate from any ML model prediction.
+            <div className="lab-model-meta">
+              <p>
+                <strong>Test Evaluation Metrics:</strong> Accuracy{" "}
+                {(predictionResult.model_test_accuracy * 100).toFixed(1)}% · Macro F1{" "}
+                {(predictionResult.model_test_macro_f1 * 100).toFixed(1)}%{" "}
+                <span className="lab-muted">
+                  (overall model metrics, not candidate confidence)
+                </span>
               </p>
-            </section>
+              <p className="lab-disclaimer">
+                <small>{predictionResult.disclaimer}</small>
+              </p>
+            </div>
+          </section>
+        )}
+
+        <section className="panel lab-summary-card" aria-label="Validation and input summary">
+          <h2>Validation &amp; Input Summary</h2>
+
+          {invalidFeatures.length > 0 ? (
+            <div className="lab-status lab-status--error" role="alert">
+              <strong>Validation warning:</strong>{" "}
+              {invalidFeatures.map((f) => f.label).join(", ")}{" "}
+              {invalidFeatures.length === 1 ? "is" : "are"} outside valid model bounds or
+              non-numeric.
+            </div>
+          ) : outsideSliderFeatures.length > 0 ? (
+            <div className="lab-status lab-status--notice" role="status">
+              <strong>Valid inputs (outside slider range):</strong>{" "}
+              {outsideSliderFeatures.map((f) => f.label).join(", ")} exceed slider track bounds
+              but remain within valid domain limits.
+            </div>
+          ) : (
+            <div className="lab-status lab-status--ok" role="status">
+              All 7 features are valid and within slider bounds.
+            </div>
           )}
 
-          <section className="panel lab-summary-card">
-            <h2>Validation &amp; Input Summary</h2>
-
-            {invalidFeatures.length > 0 ? (
-              <div className="lab-status lab-status--error" role="alert">
-                <strong>Validation warning:</strong>{" "}
-                {invalidFeatures.map((f) => f.label).join(", ")}{" "}
-                {invalidFeatures.length === 1 ? "is" : "are"} outside valid model bounds or
-                non-numeric.
-              </div>
-            ) : outsideSliderFeatures.length > 0 ? (
-              <div className="lab-status lab-status--notice" role="status">
-                <strong>Valid inputs (outside slider range):</strong>{" "}
-                {outsideSliderFeatures.map((f) => f.label).join(", ")} exceed slider track bounds
-                but remain within valid domain limits.
-              </div>
-            ) : (
-              <div className="lab-status lab-status--ok" role="status">
-                All 7 features are valid and within slider bounds.
-              </div>
-            )}
-
-            <dl className="lab-summary-list">
-              {FEATURE_SPEC.features.map((feature) => {
-                const v = validations[feature.name];
-                const raw = rawInputs[feature.name].trim();
-                const displayValue = v.isValidNumber
-                  ? `${values[feature.name]} ${feature.unit}`
-                  : raw === ""
-                    ? "Empty"
-                    : `Invalid ("${raw}")`;
-                return (
-                  <div key={feature.name} className="lab-summary-row">
-                    <dt>
-                      <span className="lab-summary-label">{feature.label}</span>
-                      <code className="lab-summary-key">{feature.name}</code>
-                    </dt>
-                    <dd
-                      className={
-                        v.status === "outside_valid" || v.status === "invalid_number"
-                          ? "lab-val--error"
-                          : v.status === "outside_slider"
-                            ? "lab-val--notice"
-                            : ""
-                      }
-                    >
-                      {displayValue}
-                    </dd>
-                  </div>
-                );
-              })}
-            </dl>
-          </section>
-        </aside>
+          <dl className="lab-summary-list">
+            {FEATURE_SPEC.features.map((feature) => {
+              const v = validations[feature.name];
+              const raw = rawInputs[feature.name].trim();
+              const displayValue = v.isValidNumber
+                ? `${values[feature.name]} ${feature.unit}`
+                : raw === ""
+                  ? "Empty"
+                  : `Invalid ("${raw}")`;
+              return (
+                <div key={feature.name} className="lab-summary-row">
+                  <dt>
+                    <span className="lab-summary-label">{feature.label}</span>
+                  </dt>
+                  <dd
+                    className={
+                      v.status === "outside_valid" || v.status === "invalid_number"
+                        ? "lab-val--error"
+                        : v.status === "outside_slider"
+                          ? "lab-val--notice"
+                          : ""
+                    }
+                  >
+                    {displayValue}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </section>
       </div>
     </div>
   );
